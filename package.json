@@ -1,0 +1,29 @@
+{
+  "name": "onlyplace-in-the-universe",
+  "version": "1.0.0",
+  "description": "ETH Chain Trade Hub - Knowledge Maximizer & Profit Counters",
+  "main": "api/mcp.js",
+  "scripts": {
+    "build": "echo 'Static build - no compilation needed'",
+    "dev": "vercel dev",
+    "start": "vercel dev"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "vercel": "^32.0.0"
+  },
+  "engines": { "node": ">=18.0.0" },
+  "keywords": [
+    "ethereum",
+    "eth-chain",
+    "layer4",
+    "layer5",
+    "trading",
+    "mcp",
+    "knowledge-maximizer",
+    "profit-counters",
+    "jj-protocol"
+  ],
+  "author": "Sovereign Architect",
+  "license": "SOVEREIGN-OWNERSHIP"
+}

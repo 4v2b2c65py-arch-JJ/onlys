@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ETH Chain Trade Hub - Knowledge Maximizer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0f1a;
+      --bg-secondary: #111827;
+      --bg-tertiary: #1e293b;
+      --fg: #f1f5f9;
+      --fg-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.4);
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #334155;
+      --card: #1e293b;
+      --knowledge: #8b5cf6;
+      --profit: #22c55e;
+    }
+    body {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-content {
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--knowledge));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .logo svg { width: 32px; height: 32px; }
+    .network-badge {
+      background: var(--accent-glow);
+      color: var(--accent);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--accent);
+    }
+    .connection-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--fg-muted);
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--danger);
+      transition: all 0.3s;
+    }
+    .status-dot.connected { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+    main {
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 2rem;
+      max-width: 100%;
+    }
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-tertiary);
+    }
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .panel-title svg { width: 20px; height: 20px; }
+    .market-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      padding: 1.5rem;
+    }
+    .market-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      transition: all 0.2s;
+    }
+    .market-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+    .market-symbol {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+    .symbol-name { font-weight: 700; font-size: 1.1rem; }
+    .symbol-change { font-size: 0.875rem; font-weight: 600; }
+    .symbol-change.positive { color: var(--accent); }
+    .symbol-change.negative { color: var(--danger); }
+    .symbol-price { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .symbol-stats {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      color: var(--fg-muted);
+    }
+    .stat { display: flex; align-items: center; gap: 0.25rem; }
+    .trade-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .trade-tabs {
+      display: flex;
+      gap: 0.25rem;
+      background: var(--bg-secondary);
+      padding: 0.25rem;
+      border-radius: 8px;
+    }
+    .trade-tab {
+      flex: 1;
+      padding: 0.75rem;
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .trade-tab.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .trade-form { display: flex; flex-direction: column; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+    .form-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+    }
+    .input-row { display: flex; gap: 0.5rem; }
+    .input-wrapper { flex: 1; position: relative; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .input-suffix { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: var(--fg-muted); font-size: 0.875rem; }
+    .max-btn {
+      padding: 0.5rem 1rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      color: var(--fg-muted);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .max-btn:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .balance-display { display: flex; justify-content: space-between; font-size: 0.875rem; color: var(--fg-muted); }
+    .balance-value { color: var(--fg); font-weight: 600; }
+    .trade-btn {
+      padding: 1rem;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .trade-btn.buy { background: var(--accent); color: var(--bg); }
+    .trade-btn.buy:hover { box-shadow: 0 0 30px var(--accent-glow); }
+    .trade-btn.sell { background: var(--danger); color: white; }
+    .trade-btn.sell:hover { box-shadow: 0 0 30px rgba(239, 68, 68, 0.4); }
+    .trade-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .knowledge-panel {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+      border: 1px solid var(--border);
+    }
+    .knowledge-header { border-bottom-color: var(--knowledge); }
+    .knowledge-title { color: var(--knowledge); }
+    .knowledge-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      padding: 1.5rem;
+    }
+    .knowledge-metric {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+    .metric-value { font-size: 2rem; font-weight: 700; color: var(--knowledge); }
+    .metric-label { font-size: 0.75rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+    .profit-counters {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .counter-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s;
+    }
+    .counter-card:hover { border-color: var(--profit); box-shadow: 0 0 20px rgba(34, 197, 94, 0.2); }
+    .counter-info { display: flex; flex-direction: column; gap: 0.25rem; }
+    .counter-name { font-weight: 600; font-size: 0.875rem; }
+    .counter-desc { font-size: 0.75rem; color: var(--fg-muted); }
+    .counter-value { font-size: 1.5rem; font-weight: 700; color: var(--profit); font-variant-numeric: tabular-nums; }
+    .counter-max { font-size: 0.75rem; color: var(--fg-muted); }
+    .orderbook {
+      padding: 0 1.5rem 1.5rem;
+    }
+    .orderbook-header { display: flex; justify-content: space-between; padding: 0.75rem 0; font-size: 0.75rem; color: var(--fg-muted); text-transform: uppercase; }
+    .orderbook-side { display: flex; flex-direction: column; gap: 2px; }
+    .orderbook-row { display: flex; justify-content: space-between; padding: 0.5rem 0.75rem; background: var(--bg-secondary); border-radius: 6px; font-size: 0.875rem; font-variant-numeric: tabular-nums; transition: all 0.1s; }
+    .orderbook-row.ask { border-left: 3px solid var(--danger); }
+    .orderbook-row.bid { border-left: 3px solid var(--accent); }
+    .orderbook-row:hover { background: var(--bg-tertiary); }
+    .orderbook-price.ask { color: var(--danger); }
+    .orderbook-price.bid { color: var(--accent); }
+    .orderbook-size { color: var(--fg-muted); }
+    .orderbook-total { color: var(--fg); font-weight: 500; }
+    .recent-trades { padding: 1.5rem; max-height: 300px; overflow-y: auto; }
+    .trade-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+    .trade-row:last-child { border-bottom: none; }
+    .trade-side { font-weight: 600; }
+    .trade-side.buy { color: var(--accent); }
+    .trade-side.sell { color: var(--danger); }
+    .trade-price { color: var(--fg); }
+    .trade-size { color: var(--fg-muted); }
+    .trade-time { color: var(--fg-muted); font-size: 0.75rem; }
+    footer {
+      padding: 1.5rem 2rem;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--fg-muted);
+    }
+    .footer-links { display: flex; gap: 1.5rem; }
+    .footer-links a { color: var(--fg-muted); text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--accent); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .live-indicator { animation: pulse 2s infinite; }
+    .toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 1000; display: flex; flex-direction: column; gap: 0.5rem; }
+    .toast { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.5rem; display: flex; align-items: center; gap: 0.75rem; min-width: 280px; animation: slideIn 0.3s; }
+    .toast.success { border-left: 4px solid var(--accent); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.info { border-left: 4px solid var(--knowledge); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .slippage-warning { font-size: 0.75rem; color: var(--warning); margin-top: -0.5rem; }
+    .gas-estimate { font-size: 0.75rem; color: var(--fg-muted); }
+    .knowledge-bar {
+      height: 4px;
+      background: var(--bg);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+    .knowledge-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--knowledge), var(--accent));
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-content">
+        <div class="logo">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="6" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 16L14 22L24 10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          ETH Chain Trade Hub
+        </div>
+        <div class="network-badge">Layer 4 Mainnet • Chain ID: 10004</div>
+        <div class="connection-status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+              Market Overview
+            </div>
+          </div>
+          <div class="market-grid" id="marketGrid"></div>
+        </div>
+        <div class="panel" style="margin-top: 1.5rem;">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              Order Book
+            </div>
+          </div>
+          <div class="orderbook">
+            <div class="orderbook-header">
+              <span>Asks</span>
+              <span>Price</span>
+              <span>Size</span>
+              <span>Total</span>
+            </div>
+            <div class="orderbook-side" id="asks"></div>
+            <div class="orderbook-header" style="margin-top: 1rem;">
+              <span>Bids</span>
+              <span>Price</span>
+              <span>Size</span>
+              <span>Total</span>
+            </div>
+            <div class="orderbook-side" id="bids"></div>
+          </div>
+        </div>
+      </div>
+      <aside>
+        <div class="panel trade-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+              </svg>
+              Trade Panel
+            </div>
+          </div>
+          <div style="padding: 1.5rem;">
+            <div class="trade-tabs">
+              <button class="trade-tab active" data-tab="buy">Buy</button>
+              <button class="trade-tab" data-tab="sell">Sell</button>
+            </div>
+            <form class="trade-form" id="tradeForm">
+              <div class="form-group">
+                <label class="form-label">Symbol</label>
+                <select id="tradeSymbol">
+                  <option value="ETH">ETH</option>
+                  <option value="WETH">WETH</option>
+                  <option value="USDC">USDC</option>
+                  <option value="USDT">USDT</option>
+                  <option value="DAI">DAI</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Type</label>
+                <select id="orderType">
+                  <option value="market">Market</option>
+                  <option value="limit">Limit</option>
+                </select>
+              </div>
+              <div class="form-group" id="limitPriceGroup" style="display: none;">
+                <label class="form-label">Limit Price</label>
+                <div class="input-row">
+                  <div class="input-wrapper">
+                    <input type="number" id="limitPrice" step="0.00000001" placeholder="0.00000000">
+                    <span class="input-suffix">ETH</span>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Amount</label>
+                <div class="input-row">
+                  <div class="input-wrapper" style="flex: 1;">
+                    <input type="number" id="tradeAmount" step="0.00000001" placeholder="0.00000000">
+                    <span class="input-suffix" id="amountSuffix">ETH</span>
+                  </div>
+                  <button type="button" class="max-btn" id="maxBtn">Max</button>
+                </div>
+              </div>
+              <div class="balance-display">
+                <span>Available: <span class="balance-value" id="availableBalance">0.0000 ETH</span></span>
+                <span>Est. Gas: <span class="balance-value" id="gasEstimate">~0.0005 ETH</span></span>
+              </div>
+              <div class="slippage-warning" id="slippageWarning" style="display: none;">⚠ High slippage detected</div>
+              <button type="submit" class="trade-btn buy" id="submitBtn">Buy ETH</button>
+            </form>
+          </div>
+        </div>
+        <div class="panel knowledge-panel" style="margin-top: 1.5rem;">
+          <div class="panel-header knowledge-header">
+            <div class="panel-title knowledge-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+              Knowledge Maximizer
+            </div>
+          </div>
+          <div class="knowledge-grid">
+            <div class="knowledge-metric">
+              <div class="metric-value" id="knowledgeScore">0</div>
+              <div class="metric-label">Knowledge Index</div>
+              <div class="knowledge-bar"><div class="knowledge-bar-fill" id="knowledgeBar" style="width: 0%"></div></div>
+            </div>
+            <div class="knowledge-metric">
+              <div class="metric-value" id="alphaScore">0</div>
+              <div class="metric-label">Alpha Capture</div>
+              <div class="knowledge-bar"><div class="knowledge-bar-fill" id="alphaBar" style="width: 0%"></div></div>
+            </div>
+            <div class="knowledge-metric">
+              <div class="metric-value" id="signalQuality">0%</div>
+              <div class="metric-label">Signal Quality</div>
+              <div class="knowledge-bar"><div class="knowledge-bar-fill" id="signalBar" style="width: 0%"></div></div>
+            </div>
+            <div class="knowledge-metric">
+              <div class="metric-value" id="riskAdjusted">0</div>
+              <div class="metric-label">Risk-Adjusted</div>
+              <div class="knowledge-bar"><div class="knowledge-bar-fill" id="riskBar" style="width: 0%"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top: 1.5rem;">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="16"/>
+              </svg>
+              Profit Counters (Max Return)
+            </div>
+          </div>
+          <div class="profit-counters" id="profitCounters"></div>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <div>ETH Chain Trade Hub • JJ Protocol (ETH Law) • Layer 4/5</div>
+      <div class="footer-links">
+        <a href="/protocol">Protocol API</a>
+        <a href="/eth-block-server/networks">Networks</a>
+        <a href="/health">Health</a>
+        <a href="/go-node/status">Node Status</a>
+      </div>
+    </footer>
+  </div>
+  <div class="toast-container" id="toastContainer"></div>
+  <script>
+    const VERCEL_URL = 'https://fast-platinum-7q5wwz1.tmp.now';
+    const RPC_URL = 'http://localhost:8545';
+    const WS_URL = 'ws://localhost:8545';
+    const API_URL = VERCEL_URL + '/api';
+    const MCP_URL = VERCEL_URL + '/mcp';
+    let ws = null;
+    let currentSymbol = 'ETH';
+    let currentSide = 'buy';
+    let balances = { ETH: 10.5, WETH: 10.5, USDC: 50000, USDT: 50000, DAI: 50000 };
+    let marketData = {};
+    let orderbookData = { asks: [], bids: [] };
+    let recentTrades = [];
+    let knowledgeMetrics = { knowledge: 0, alpha: 0, signal: 0, risk: 0 };
+    let profitCounters = [
+      { id: 'daily', name: 'Daily Max', desc: 'Highest single-day return', value: 0, max: 0 },
+      { id: 'weekly', name: 'Weekly Max', desc: 'Highest weekly compound', value: 0, max: 0 },
+      { id: 'monthly', name: 'Monthly Max', desc: 'Peak monthly knowledge yield', value: 0, max: 0 },
+      { id: 'alltime', name: 'All-Time Max', desc: 'Maximum knowledge capture ever', value: 0, max: 0 },
+      { id: 'trade', name: 'Trade Max', desc: 'Best single trade return', value: 0, max: 0 },
+      { id: 'streak', name: 'Streak Max', desc: 'Longest winning streak profit', value: 0, max: 0 }
+    ];
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 5000);
+    }
+
+    async function rpcCall(method, params = []) {
+      try {
+        const res = await fetch(RPC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', method, params, id: Date.now() })
+        });
+        const data = await res.json();
+        return data.result;
+      } catch (e) {
+        console.error('RPC error:', e);
+        return null;
+      }
+    }
+
+    async function checkConnection() {
+      const chainId = await rpcCall('eth_chainId');
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      if (chainId === '0x2714') {
+        dot.classList.add('connected');
+        text.textContent = 'Connected • Chain ID: 10004';
+      } else {
+        dot.classList.remove('connected');
+        text.textContent = 'Disconnected';
+      }
+    }
+
+    function generateMockMarketData() {
+      const basePrices = { ETH: 3200, WETH: 3200, USDC: 1, USDT: 1, DAI: 1 };
+      const symbols = Object.keys(basePrices);
+      symbols.forEach(sym => {
+        const base = basePrices[sym];
+        const change = (Math.random() - 0.5) * 0.1;
+        const price = base * (1 + change);
+        const change24h = (Math.random() - 0.5) * 20;
+        marketData[sym] = {
+          price: price.toFixed(sym === 'ETH' || sym === 'WETH' ? 2 : 4),
+          change24h: change24h.toFixed(2),
+          volume24h: (Math.random() * 100000000).toFixed(0),
+          high24h: (price * (1 + Math.random() * 0.05)).toFixed(2),
+          low24h: (price * (1 - Math.random() * 0.05)).toFixed(2)
+        };
+      });
+      renderMarketGrid();
+    }
+
+    function generateOrderbook() {
+      const price = parseFloat(marketData[currentSymbol]?.price || '3200');
+      orderbookData.asks = [];
+      orderbookData.bids = [];
+      let askTotal = 0, bidTotal = 0;
+      for (let i = 0; i < 15; i++) {
+        const askPrice = price * (1 + (i + 1) * 0.001);
+        const bidPrice = price * (1 - (i + 1) * 0.001);
+        const askSize = (Math.random() * 10).toFixed(4);
+        const bidSize = (Math.random() * 10).toFixed(4);
+        askTotal += parseFloat(askSize);
+        bidTotal += parseFloat(bidSize);
+        orderbookData.asks.push({ price: askPrice.toFixed(2), size: askSize, total: askTotal.toFixed(4) });
+        orderbookData.bids.push({ price: bidPrice.toFixed(2), size: bidSize, total: bidTotal.toFixed(4) });
+      }
+      renderOrderbook();
+    }
+
+    function generateRecentTrades() {
+      recentTrades = [];
+      const price = parseFloat(marketData[currentSymbol]?.price || '3200');
+      for (let i = 0; i < 20; i++) {
+        const side = Math.random() > 0.5 ? 'buy' : 'sell';
+        const tradePrice = price * (1 + (Math.random() - 0.5) * 0.002);
+        const size = (Math.random() * 5).toFixed(4);
+        recentTrades.push({
+          side,
+          price: tradePrice.toFixed(2),
+          size,
+          time: new Date(Date.now() - i * 30000).toLocaleTimeString()
+        });
+      }
+      renderRecentTrades();
+    }
+
+    function renderMarketGrid() {
+      const grid = document.getElementById('marketGrid');
+      grid.innerHTML = Object.entries(marketData).map(([sym, data]) => `
+        <div class="market-card" onclick="selectSymbol('${sym}')" style="${currentSymbol === sym ? 'border-color: var(--accent);' : ''}">
+          <div class="market-symbol">
+            <span class="symbol-name">${sym}</span>
+            <span class="symbol-change ${parseFloat(data.change24h) >= 0 ? 'positive' : 'negative'}">${parseFloat(data.change24h) >= 0 ? '+' : ''}${data.change24h}%</span>
+          </div>
+          <div class="symbol-price">${parseFloat(data.price).toLocaleString()}</div>
+          <div class="symbol-stats">
+            <div class="stat"><span>Vol:</span> <span>${(parseFloat(data.volume24h)/1e6).toFixed(1)}M</span></div>
+            <div class="stat"><span>High:</span> <span>${parseFloat(data.high24h).toLocaleString()}</span></div>
+            <div class="stat"><span>Low:</span> <span>${parseFloat(data.low24h).toLocaleString()}</span></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderOrderbook() {
+      const asksEl = document.getElementById('asks');
+      const bidsEl = document.getElementById('bids');
+      asksEl.innerHTML = orderbookData.asks.slice().reverse().map(o => `
+        <div class="orderbook-row ask">
+          <span></span>
+          <span class="orderbook-price ask">${o.price}</span>
+          <span class="orderbook-size">${o.size}</span>
+          <span class="orderbook-total">${o.total}</span>
+        </div>
+      `).join('');
+      bidsEl.innerHTML = orderbookData.bids.map(o => `
+        <div class="orderbook-row bid">
+          <span></span>
+          <span class="orderbook-price bid">${o.price}</span>
+          <span class="orderbook-size">${o.size}</span>
+          <span class="orderbook-total">${o.total}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderRecentTrades() {
+      const container = document.querySelector('.recent-trades');
+      if (!container) return;
+      container.innerHTML = recentTrades.map(t => `
+        <div class="trade-row">
+          <span class="trade-side ${t.side}">${t.side.toUpperCase()}</span>
+          <span class="trade-price">${t.price}</span>
+          <span class="trade-size">${t.size}</span>
+          <span class="trade-time">${t.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function selectSymbol(sym) {
+      currentSymbol = sym;
+      document.getElementById('tradeSymbol').value = sym;
+      document.getElementById('amountSuffix').textContent = sym;
+      updateBalance();
+      generateOrderbook();
+      generateRecentTrades();
+      renderMarketGrid();
+    }
+
+    function updateBalance() {
+      const bal = balances[currentSymbol] || 0;
+      const suffix = currentSymbol === 'ETH' || currentSymbol === 'WETH' ? 'ETH' : currentSymbol;
+      document.getElementById('availableBalance').textContent = bal.toFixed(4) + ' ' + suffix;
+    }
+
+    function updateKnowledgeMetrics() {
+      knowledgeMetrics.knowledge = Math.min(100, knowledgeMetrics.knowledge + (Math.random() - 0.3) * 2);
+      knowledgeMetrics.alpha = Math.min(100, knowledgeMetrics.alpha + (Math.random() - 0.35) * 1.5);
+      knowledgeMetrics.signal = Math.min(100, knowledgeMetrics.signal + (Math.random() - 0.4) * 1);
+      knowledgeMetrics.risk = Math.min(100, knowledgeMetrics.risk + (Math.random() - 0.45) * 0.8);
+      
+      document.getElementById('knowledgeScore').textContent = knowledgeMetrics.knowledge.toFixed(1);
+      document.getElementById('knowledgeBar').style.width = knowledgeMetrics.knowledge + '%';
+      document.getElementById('alphaScore').textContent = knowledgeMetrics.alpha.toFixed(1);
+      document.getElementById('alphaBar').style.width = knowledgeMetrics.alpha + '%';
+      document.getElementById('signalQuality').textContent = knowledgeMetrics.signal.toFixed(1) + '%';
+      document.getElementById('signalBar').style.width = knowledgeMetrics.signal + '%';
+      document.getElementById('riskAdjusted').textContent = knowledgeMetrics.risk.toFixed(1);
+      document.getElementById('riskBar').style.width = knowledgeMetrics.risk + '%';
+    }
+
+    function updateProfitCounters() {
+      const container = document.getElementById('profitCounters');
+      profitCounters.forEach(c => {
+        const increment = Math.random() * 0.5;
+        c.value = Math.min(c.max + increment, c.max + increment);
+        if (c.value > c.max) c.max = c.value;
+      });
+      container.innerHTML = profitCounters.map(c => `
+        <div class="counter-card">
+          <div class="counter-info">
+            <span class="counter-name">${c.name}</span>
+            <span class="counter-desc">${c.desc}</span>
+          </div>
+          <div>
+            <div class="counter-value">${c.max.toFixed(2)}%</div>
+            <div class="counter-max">Current: ${c.value.toFixed(2)}%</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.trade-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.trade-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSide = btn.dataset.tab;
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.className = 'trade-btn ' + currentSide;
+        submitBtn.textContent = (currentSide === 'buy' ? 'Buy' : 'Sell') + ' ' + currentSymbol;
+      });
+    });
+
+    document.getElementById('orderType').addEventListener('change', (e) => {
+      document.getElementById('limitPriceGroup').style.display = e.target.value === 'limit' ? 'block' : 'none';
+    });
+
+    document.getElementById('tradeSymbol').addEventListener('change', (e) => {
+      selectSymbol(e.target.value);
+    });
+
+    document.getElementById('maxBtn').addEventListener('click', () => {
+      const bal = balances[currentSymbol] || 0;
+      document.getElementById('tradeAmount').value = bal.toFixed(8);
+    });
+
+    document.getElementById('tradeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('tradeAmount').value);
+      const type = document.getElementById('orderType').value;
+      const limitPrice = type === 'limit' ? parseFloat(document.getElementById('limitPrice').value) : null;
+      
+      if (!amount || amount <= 0) {
+        showToast('Enter a valid amount', 'error');
+        return;
+      }
+      if (amount > (balances[currentSymbol] || 0)) {
+        showToast('Insufficient balance', 'error');
+        return;
+      }
+      if (type === 'limit' && (!limitPrice || limitPrice <= 0)) {
+        showToast('Enter a valid limit price', 'error');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Processing...';
+
+      try {
+        const res = await fetch(RPC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            method: 'eth_sendRawTransaction',
+            params: ['0x' + '0'.repeat(128)],
+            id: Date.now()
+          })
+        });
+        const data = await res.json();
+        
+        if (data.error) throw new Error(data.error.message);
+        
+        showToast(`${currentSide.toUpperCase()} order placed: ${amount} ${currentSymbol} @ ${type === 'market' ? 'Market' : limitPrice}`, 'success');
+        
+        const profitIdx = profitCounters.findIndex(c => c.id === 'trade');
+        if (profitIdx >= 0) {
+          const ret = (Math.random() * 5 + 0.5).toFixed(2);
+          profitCounters[profitIdx].value = parseFloat(ret);
+          if (profitCounters[profitIdx].value > profitCounters[profitIdx].max) {
+            profitCounters[profitIdx].max = profitCounters[profitIdx].value;
+          }
+        }
+        updateProfitCounters();
+        
+      } catch (err) {
+        showToast('Order failed: ' + err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = (currentSide === 'buy' ? 'Buy' : 'Sell') + ' ' + currentSymbol;
+      }
+    });
+
+    document.getElementById('tradeAmount').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value) || 0;
+      const bal = balances[currentSymbol] || 0;
+      if (val > bal) {
+        document.getElementById('slippageWarning').style.display = 'block';
+      } else {
+        document.getElementById('slippageWarning').style.display = 'none';
+      }
+    });
+
+    async function init() {
+      await checkConnection();
+      generateMockMarketData();
+      selectSymbol('ETH');
+      generateOrderbook();
+      generateRecentTrades();
+      updateBalance();
+      
+      setInterval(checkConnection, 10000);
+      setInterval(() => {
+        generateMockMarketData();
+        generateOrderbook();
+        generateRecentTrades();
+      }, 5000);
+      setInterval(updateKnowledgeMetrics, 2000);
+      setInterval(updateProfitCounters, 3000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
